@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Warehouse manager</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-mark" aria-hidden="true">W</span>
+        <span>Stockroom</span>
+      </a>
+      <span class="topbar-label">WAREHOUSE MANAGEMENT</span>
+    </header>
+
+    <main class="page">
+      <section class="intro">
+        <p class="eyebrow">OVERVIEW</p>
+        <h1>Your warehouses</h1>
+        <p class="intro-copy">Keep an eye on stock levels and make inventory changes in one place.</p>
+      </section>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="messages" role="status" aria-live="polite">
+            {% for category, message in messages %}
+              <p class="message message-{{ category }}">{{ message }}</p>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <section class="warehouse-grid" aria-label="Warehouses">
+        {% for warehouse in warehouses %}
+          <article class="warehouse-card">
+            <div class="card-heading">
+              <div>
+                <p class="eyebrow">WAREHOUSE {{ "%02d"|format(warehouse.identifier) }}</p>
+                <h2>{{ warehouse.name }}</h2>
+              </div>
+              <span class="status-dot" aria-label="Active"></span>
+            </div>
+
+            <div class="stock-summary">
+              <div>
+                <span class="summary-label">CURRENT STOCK</span>
+                <p class="stock-value">{{ "%.2f"|format(warehouse.storage.saldo) }} <span>units</span></p>
+              </div>
+              <div class="capacity-value">
+                <span class="summary-label">CAPACITY</span>
+                <p>{{ "%.2f"|format(warehouse.storage.tilavuus) }} <span>units</span></p>
+              </div>
+            </div>
+
+            <div class="capacity-track" role="img"
+                 aria-label="{{ "%.0f"|format(warehouse.storage.saldo / warehouse.storage.tilavuus * 100) }}% full">
+              <span style="width: {{ [warehouse.storage.saldo / warehouse.storage.tilavuus * 100, 100]|min }}%"></span>
+            </div>
+            <p class="capacity-caption">
+              {{ "%.2f"|format(warehouse.storage.paljonko_mahtuu()) }} units available
+            </p>
+
+            <div class="card-actions">
+              <form action="{{ url_for('add_stock', identifier=warehouse.identifier) }}" method="post">
+                <label for="add-{{ warehouse.identifier }}">Add stock</label>
+                <div class="input-action">
+                  <input id="add-{{ warehouse.identifier }}" name="amount" type="number" min="0.01" step="any" placeholder="Quantity" required>
+                  <button class="button button-dark" type="submit">Add</button>
+                </div>
+              </form>
+              <form action="{{ url_for('take_stock', identifier=warehouse.identifier) }}" method="post">
+                <label for="take-{{ warehouse.identifier }}">Take stock</label>
+                <div class="input-action">
+                  <input id="take-{{ warehouse.identifier }}" name="amount" type="number" min="0.01" step="any" placeholder="Quantity" required>
+                  <button class="button button-light" type="submit">Take</button>
+                </div>
+              </form>
+            </div>
+          </article>
+        {% else %}
+          <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true">＋</span>
+            <h2>No warehouses yet</h2>
+            <p>Create your first warehouse to start tracking stock.</p>
+          </div>
+        {% endfor %}
+
+        <article class="create-card">
+          <div class="create-heading">
+            <span class="create-icon" aria-hidden="true">＋</span>
+            <div>
+              <p class="eyebrow">GET STARTED</p>
+              <h2>Create a warehouse</h2>
+            </div>
+          </div>
+          <p class="form-copy">Choose a name and set the maximum stock capacity.</p>
+          <form action="{{ url_for('create_warehouse') }}" method="post" class="create-form">
+            <label for="warehouse-name">Warehouse name</label>
+            <input id="warehouse-name" name="name" type="text" maxlength="80" placeholder="e.g. Main storage" required>
+            <label for="warehouse-capacity">Capacity <span>(units)</span></label>
+            <input id="warehouse-capacity" name="capacity" type="number" min="0.01" step="any" placeholder="e.g. 500" required>
+            <button class="button button-accent" type="submit">Create warehouse <span aria-hidden="true">→</span></button>
+          </form>
+        </article>
+      </section>
+
+      <footer class="page-footer">
+        <span>Stockroom</span>
+        <span>Warehouse inventory at a glance.</span>
+      </footer>
+    </main>
+  </body>
+</html>
