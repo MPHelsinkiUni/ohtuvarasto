@@ -302,6 +302,15 @@ input::placeholder {
   background: #e1e9e3;
 }
 
+.button-danger {
+  color: #963f38;
+  background: #faecea;
+}
+
+.button-danger:hover {
+  background: #f5dfdc;
+}
+
 .button-accent {
   width: 100%;
   margin-top: 7px;
@@ -356,6 +365,47 @@ input::placeholder {
 .create-form label span {
   color: var(--muted);
   font-weight: 400;
+}
+
+.warehouse-settings {
+  margin-top: 18px;
+  padding-top: 13px;
+  border-top: 1px solid #eef1ee;
+}
+
+.warehouse-settings summary {
+  width: fit-content;
+  color: var(--green);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  list-style-position: inside;
+}
+
+.edit-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  margin-top: 15px;
+}
+
+.edit-form label {
+  align-self: end;
+  margin-bottom: 0;
+}
+
+.edit-form input {
+  margin-top: 0;
+}
+
+.edit-form button {
+  grid-column: 1 / -1;
+}
+
+.delete-form {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #eef1ee;
 }
 
 .empty-state {

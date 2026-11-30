@@ -44,6 +44,75 @@ class TestWarehouseApp(unittest.TestCase):
         error = b"A warehouse with that name already exists."
         self.assertIn(error, response.data)
 
+    def test_edit_warehouse_preserves_stock(self):
+        self.create_warehouse()
+        self.client.post("/warehouses/1/add", data={"amount": "4"})
+
+        response = self.client.post(
+            "/warehouses/1/edit",
+            data={"name": "North storage", "capacity": "12"},
+            follow_redirects=True,
+        )
+
+        self.assertIn(b"Updated North storage.", response.data)
+        self.assertIn(b"North storage", response.data)
+        self.assertIn(b"4.00", response.data)
+        self.assertIn(b"12.00", response.data)
+
+    def test_edit_rejects_capacity_below_stock_without_changing_warehouse(self):
+        self.create_warehouse()
+        self.client.post("/warehouses/1/add", data={"amount": "5"})
+
+        response = self.client.post(
+            "/warehouses/1/edit",
+            data={"name": "North storage", "capacity": "4"},
+            follow_redirects=True,
+        )
+
+        error = b"Capacity cannot be lower than the current stock."
+        self.assertIn(error, response.data)
+        self.assertIn(b"Main storage", response.data)
+        self.assertNotIn(b"North storage", response.data)
+        self.assertIn(b"10.00", response.data)
+        self.assertIn(b"5.00", response.data)
+
+    def test_edit_rejects_duplicate_name(self):
+        self.create_warehouse()
+        self.create_warehouse(name="Second storage")
+
+        response = self.client.post(
+            "/warehouses/2/edit",
+            data={"name": "main storage", "capacity": "10"},
+            follow_redirects=True,
+        )
+
+        self.assertIn(
+            b"A warehouse with that name already exists.",
+            response.data,
+        )
+
+    def test_remove_warehouse_removes_its_stock(self):
+        self.create_warehouse()
+        self.client.post("/warehouses/1/add", data={"amount": "5"})
+
+        response = self.client.post(
+            "/warehouses/1/remove",
+            follow_redirects=True,
+        )
+
+        self.assertIn(b"Removed Main storage.", response.data)
+        self.assertIn(b"No warehouses yet", response.data)
+
+    def test_edit_or_remove_unknown_warehouse_returns_not_found(self):
+        edit_response = self.client.post(
+            "/warehouses/99/edit",
+            data={"name": "Missing", "capacity": "10"},
+        )
+        remove_response = self.client.post("/warehouses/99/remove")
+
+        self.assertEqual(edit_response.status_code, 404)
+        self.assertEqual(remove_response.status_code, 404)
+
     def test_add_stock_respects_capacity(self):
         self.create_warehouse()
         response = self.client.post(

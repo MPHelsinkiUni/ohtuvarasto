@@ -37,9 +37,10 @@ class WarehouseRegistry:
     def all(self):
         return self.warehouses.values()
 
-    def name_exists(self, name):
+    def name_exists(self, name, exclude_identifier=None):
         return any(
-            item.name.casefold() == name.casefold()
+            item.identifier != exclude_identifier
+            and item.name.casefold() == name.casefold()
             for item in self.warehouses.values()
         )
 
@@ -51,6 +52,9 @@ class WarehouseRegistry:
             Varasto(capacity),
         )
         self.next_identifier += 1
+
+    def remove(self, identifier):
+        del self.warehouses[identifier]
 
 
 def get_registry():
@@ -88,15 +92,25 @@ def report_stock_change(action, actual, requested, warehouse):
     flash(message, "success")
 
 
-def parse_warehouse_name(value, registry):
+def parse_warehouse_name(value, registry, exclude_identifier=None):
     name = value.strip()
     if not name:
         flash("Enter a warehouse name.", "error")
         return None
-    if registry.name_exists(name):
+    if len(name) > 80:
+        flash("Warehouse names must be 80 characters or fewer.", "error")
+        return None
+    if registry.name_exists(name, exclude_identifier):
         flash("A warehouse with that name already exists.", "error")
         return None
     return name
+
+
+def capacity_covers_stock(capacity, warehouse):
+    if capacity < warehouse.storage.saldo:
+        flash("Capacity cannot be lower than the current stock.", "error")
+        return False
+    return True
 
 
 def index():
@@ -114,6 +128,35 @@ def create_warehouse():
         return redirect(url_for("index"))
     registry.create(name, capacity)
     flash(f"Created {name}.", "success")
+    return redirect(url_for("index"))
+
+
+def edit_warehouse(identifier):
+    warehouse = get_warehouse(identifier)
+    name = parse_warehouse_name(
+        request.form.get("name", ""),
+        get_registry(),
+        exclude_identifier=identifier,
+    )
+    if name is None:
+        return redirect(url_for("index"))
+
+    capacity = parse_positive_number(request.form.get("capacity"), "Capacity")
+    if capacity is None:
+        return redirect(url_for("index"))
+    if not capacity_covers_stock(capacity, warehouse):
+        return redirect(url_for("index"))
+
+    warehouse.name = name
+    warehouse.storage.tilavuus = capacity
+    flash(f"Updated {name}.", "success")
+    return redirect(url_for("index"))
+
+
+def remove_warehouse(identifier):
+    warehouse = get_warehouse(identifier)
+    get_registry().remove(identifier)
+    flash(f"Removed {warehouse.name}.", "success")
     return redirect(url_for("index"))
 
 
@@ -146,6 +189,16 @@ def create_app():
     flask_app.add_url_rule(
         "/warehouses",
         view_func=create_warehouse,
+        methods=["POST"],
+    )
+    flask_app.add_url_rule(
+        "/warehouses/<int:identifier>/edit",
+        view_func=edit_warehouse,
+        methods=["POST"],
+    )
+    flask_app.add_url_rule(
+        "/warehouses/<int:identifier>/remove",
+        view_func=remove_warehouse,
         methods=["POST"],
     )
     flask_app.add_url_rule(

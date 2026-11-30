@@ -78,6 +78,25 @@
                 </div>
               </form>
             </div>
+
+            <details class="warehouse-settings">
+              <summary>Edit or remove warehouse</summary>
+              <form action="{{ url_for('edit_warehouse', identifier=warehouse.identifier) }}"
+                    method="post" class="edit-form">
+                <label for="edit-name-{{ warehouse.identifier }}">Warehouse name</label>
+                <input id="edit-name-{{ warehouse.identifier }}" name="name" type="text"
+                       maxlength="80" value="{{ warehouse.name }}" required>
+                <label for="edit-capacity-{{ warehouse.identifier }}">Capacity <span>(units)</span></label>
+                <input id="edit-capacity-{{ warehouse.identifier }}" name="capacity" type="number"
+                       min="0.01" step="any" value="{{ warehouse.storage.tilavuus }}" required>
+                <button class="button button-dark" type="submit">Save changes</button>
+              </form>
+              <form action="{{ url_for('remove_warehouse', identifier=warehouse.identifier) }}"
+                    method="post" class="delete-form"
+                    onsubmit="return confirm('Remove this warehouse and all its stock?')">
+                <button class="button button-danger" type="submit">Remove warehouse</button>
+              </form>
+            </details>
           </article>
         {% else %}
           <div class="empty-state">
